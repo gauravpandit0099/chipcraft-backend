@@ -18,6 +18,10 @@ Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::get('/user-dashboard', [UserDashboardController::class, 'home'])->name('user-dashboard');
 Route::get('/products-list', [UserDashboardController::class, 'products'])->name('products-list');
 
+
+/* product detail */
+Route::get('/products-details/{id}', [UserDashboardController::class, 'productDetail'])->name('products-details');
+
 /* protected authenticated routes */
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile-details', [AuthController::class, 'me'])->name('profile-details');
@@ -52,5 +56,8 @@ Route::middleware('auth:sanctum')->group(function () {
     /* user routes */
     Route::middleware('role:user')->prefix('user')->group(function () {
         Route::get('/verify', fn () => ResponseHelper::success(['panel' => 'user'], 'User verified'));
+
+        /* product review api */
+        Route::post('/products-reviews/{id}', [DashboardController::class, 'storeReview'])->name('products-reviews');
     });
 });

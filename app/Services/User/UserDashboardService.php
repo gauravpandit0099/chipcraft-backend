@@ -61,4 +61,48 @@ class UserDashboardService
             throw $e;
         }
     }
+
+    /* fetch single product with reviews */
+    public function getProductDetail(int $id): ?array
+    {
+        try {
+            $product = Product::with([
+                'category:id,name,slug',
+                'subcategory:id,name,slug',
+                'reviews' => fn ($q) => $q->with('user:id,name')->latest(),
+            ])->find($id);
+            if (!$product) {
+                return null;
+            }
+            $avgRating = round((float) $product->reviews->avg('rating'), 1);
+            return [
+                'product' => $product,
+                'average_rating' => $avgRating,
+                'reviews_count' => $product->reviews->count(),
+            ];
+        } catch (\Exception $e) {
+            throw $e;
+        }
+    }
+
+    /* save customer product review */
+    public function addReview(int $productId, int $userId, array $data): ?\App\Models\ProductReview
+    {
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        try {
+            if (!Product::where('id', $productId)->exists()) {
+                \Illuminate\Support\Facades\DB::rollBack();
+                return null;
+            }
+            $review = \App\Models\ProductReview::updateOrCreate(
+                ['product_id' => $productId, 'user_id' => $userId],
+                ['rating' => $data['rating'], 'comment' => $data['comment']]
+            );
+            \Illuminate\Support\Facades\DB::commit();
+            return $review->load('user:id,name');
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\DB::rollBack();
+            throw $e;
+        }
+    }
 }
